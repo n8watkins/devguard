@@ -33,22 +33,18 @@ It grew out of the scripts its author used every day to run four or five agents 
 
 devguard runs on Linux and WSL2, and most commands on macOS (see [Platform support](#platform-support)).
 It needs git.
-Pick whichever way you already use; every one installs the same release.
+Both ways install the same release.
 
 | How | Command | Needs |
 | --- | --- | --- |
 | Installer (recommended) | `curl -fsSL https://raw.githubusercontent.com/n8watkins/devguard/main/install.sh \| sh` | nothing |
-| npm | `npm install -g agent-devguard` | Node to start it |
-| pnpm, yarn, bun | `pnpm add -g agent-devguard`, `yarn global add agent-devguard`, `bun add -g agent-devguard` | the same |
 | Homebrew | `brew install n8watkins/tap/devguard` | nothing |
-| uv | `uv tool install agent-devguard` | nothing (uv fetches Python 3.11+) |
-| pipx | `pipx install agent-devguard` | Python 3.11+ |
-| Try it once | `uvx --from agent-devguard devguard ps`, or `npx -p agent-devguard devguard ps` | |
 
-The package is `agent-devguard` (the name `devguard` was taken on npm and PyPI); the command is always `devguard`.
-The installer, npm and Homebrew install a standalone build that brings its own Python, so they work on machines without one.
+The command is always `devguard`.
+The name `devguard` is taken on npm and PyPI, so the project's package name is `agent-devguard`, and it is not published on either yet.
+The installer and Homebrew install a standalone build that brings its own Python, so they work on machines without one.
 The installer checks the build against the release's `SHA256SUMS`, and its build provenance when [gh](https://cli.github.com) is signed in; it takes `--version v0.1.0` and `--dir <folder>` (`curl ... | sh -s -- --dir /usr/local/bin`), or `DEVGUARD_VERSION` and `DEVGUARD_INSTALL_DIR`.
-PyPI and npm start once their accounts are set up; until then, use the installer, Homebrew, or a clone:
+Until the package is on PyPI, install from a clone of the repository with uv or pipx:
 
 ```sh
 uv tool install git+https://github.com/n8watkins/devguard   # or: pipx install git+https://github.com/n8watkins/devguard
@@ -65,7 +61,7 @@ devguard ps
 
 devguard reads `/proc`, runs git, holds kernel file locks (`flock`) for `slot` and becomes the command it runs (`exec`), and `sweep` deletes through directory file descriptors with no-replace renames so a symlink swapped in mid-sweep can never redirect a delete.
 Python's standard library does all of that; Node's does not, so a Node version would have to weaken the two commands where safety matters most.
-It stays stdlib-only (TOML config through `tomllib`), so it installs as a normal package, runs from a clone, ships as one `.pyz` file (`scripts/build-zipapp.sh`), or as the standalone build the installer, npm and Homebrew use (`packaging/build-binary.sh`, PyInstaller).
+It stays stdlib-only (TOML config through `tomllib`), so it installs as a normal package, runs from a clone, ships as one `.pyz` file (`scripts/build-zipapp.sh`), or as the standalone build the installer and Homebrew use (`packaging/build-binary.sh`, PyInstaller).
 
 ## Commands
 
