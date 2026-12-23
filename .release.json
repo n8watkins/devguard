@@ -7,7 +7,8 @@
       "pattern": "^__version__ = \"(.*)\"$"
     }
   ],
-  "workflows": "package",
   "repository": "n8watkins/devguard",
-  "visibility": "public"
+  "visibility": "public",
+  "level": "release",
+  "branchRules": true
 }

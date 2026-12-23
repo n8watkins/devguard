@@ -2,6 +2,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    # A rehearsal: npm run release -- --push has the release commit checked
+    # here before its tag is public (RELEASING.md, "The check before the tag").
+    # verify, build and python run; every job after them runs for a tag only,
+    # so a branch publishes nothing.
+    branches: ["release/v[0-9]+.[0-9]+.[0-9]+"]
 permissions:
   contents: read
 # A tag on main builds and tests devguard, then publishes it everywhere from the
@@ -19,10 +24,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: The tag is on main and matches the version
+      - name: The tag is on main
+        if: github.ref_type == 'tag' # a release branch is checked before it reaches main
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
-          version="${GITHUB_REF_NAME#v}"
+      - name: The tag, or the release branch, matches the version
+        run: |
+          tag="${GITHUB_REF_NAME#release/}" # v1.2.0, from the tag or from release/v1.2.0
+          version="${tag#v}"
           grep -qx "version = \"$version\"" pyproject.toml || { echo "::error::pyproject.toml is not $version"; exit 1; }
           grep -qx "__version__ = \"$version\"" src/devguard/__init__.py || { echo "::error::src/devguard/__init__.py is not $version"; exit 1; }
           grep -q "\"version\": \"$version\"" package.json || { echo "::error::package.json is not $version"; exit 1; }
@@ -82,6 +91,7 @@ jobs:
   # nothing but first-party actions and gh.
   publish:
     needs: [build, python]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -115,7 +125,7 @@ jobs:
   # until the maintainer sets the repository variable PYPI_PUBLISH to true.
   pypi:
     needs: publish
-    if: vars.PYPI_PUBLISH == 'true'
+    if: github.ref_type == 'tag' && vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-24.04
     environment: pypi
     permissions:
@@ -133,7 +143,7 @@ jobs:
   # maintainer sets the repository variable NPM_PUBLISH to true.
   npm:
     needs: publish
-    if: vars.NPM_PUBLISH == 'true'
+    if: github.ref_type == 'tag' && vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -169,7 +179,7 @@ jobs:
   # secret). On while the repository variable HOMEBREW_TAP is true.
   homebrew:
     needs: publish
-    if: vars.HOMEBREW_TAP == 'true'
+    if: github.ref_type == 'tag' && vars.HOMEBREW_TAP == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

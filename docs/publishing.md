@@ -18,6 +18,8 @@ A failed one never undoes the release; fix the cause and re-run the job (each sk
 
 1. On an up-to-date `main`, preview with `npm run release -- --dry-run`, then run `npm run release -- --push`.
    release-kit picks the version from the Conventional Commits since the last tag, bumps it in `package.json`, `pyproject.toml`, `uv.lock` and `src/devguard/__init__.py` (`.release.json`), writes the `CHANGELOG.md` section, and lands the release commit and tag through a release pull request (main is protected).
+   Before that, the release workflow runs on the release commit's `release/vX.Y.Z` branch as a rehearsal: `verify`, `build` and `python` only, so nothing is published.
+   If it fails, nothing is tagged.
 2. The tag starts the workflow: it checks the tag is on `main` and the versions match, runs the tests and the end-to-end walk-through, builds on four runners (Linux builds on Ubuntu 22.04, so they run on glibc 2.35 and newer), runs the walk-through against each Linux build, publishes the release, then each channel that is on.
 
 ## One-time setup: PyPI
